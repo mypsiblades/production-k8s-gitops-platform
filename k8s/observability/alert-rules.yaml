@@ -1,0 +1,63 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-slo-alerts
+  namespace: monitoring
+  labels:
+    role: alert-rules
+    prometheus: k8s-prometheus
+spec:
+  groups:
+    - name: payment-service.slo
+      rules:
+        # SLO 1: Error Rate Alert (Threshold: > 1% 5xx responses for 2m)
+        - alert: HighHttpErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{status=~"5.."}[2m]))
+              /
+              sum(rate(http_requests_total[2m]))
+            ) * 100 > 1.0
+          for: 2m
+          labels:
+            severity: critical
+            team: platform-core
+          annotations:
+            summary: "High HTTP 5xx error rate detected on payment-service"
+            description: "5xx error rate is currently at {{ $value | printf \"%.2f\" }}% over the last 2 minutes, breaching the 99.9% availability SLO."
+            runbook_url: "https://github.com/mypsiblades/production-k8s-gitops-platform/blob/main/docs/runbooks/high-error-rate.md"
+
+        # SLO 2: Latency SLO Alert (p99 Latency > 250ms for 5m)
+        - alert: HighP99LatencyBreach
+          expr: |
+            histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{service="payment-service"}[5m])) by (le)) > 0.25
+          for: 5m
+          labels:
+            severity: warning
+            team: platform-core
+          annotations:
+            summary: "P99 Latency SLO violation on payment-service"
+            description: "P99 latency is {{ $value | printf \"%.3f\" }}s, exceeding the 250ms threshold."
+
+        # Infrastructure Alert: Pod Crashlooping
+        - alert: PodCrashLooping
+          expr: |
+            rate(kube_pod_container_status_restarts_total[5m]) * 60 > 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Container restarting frequently in pod {{ $labels.pod }}"
+            description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} restarted more than 2 times in 5 minutes."
+
+        # Host Resource Alert: Memory Saturation
+        - alert: HighNodeMemoryUsage
+          expr: |
+            (node_memory_MemTotal_bytes - (node_memory_MemFree_bytes + node_memory_Buffers_bytes + node_memory_Cached_bytes))
+            / node_memory_MemTotal_bytes * 100 > 85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node memory usage above 85% on {{ $labels.instance }}"
+            description: "Node memory usage is currently at {{ $value | printf \"%.1f\" }}%."
