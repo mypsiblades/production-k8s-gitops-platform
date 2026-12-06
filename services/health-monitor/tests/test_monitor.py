@@ -4,8 +4,8 @@ Comprehensive Test Suite for SRE Health Monitor and Rate Limiter.
 
 import threading
 import time
-import pytest
 
+import pytest
 from src.monitor import (
     HealthMetricsEngine,
     ProbeResult,
