@@ -6,6 +6,7 @@ import threading
 import time
 
 import pytest
+
 from src.monitor import (
     HealthMetricsEngine,
     ProbeResult,
