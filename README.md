@@ -17,28 +17,28 @@ Built by **Rolan Miller** ([LinkedIn](https://www.linkedin.com/in/rolan-miller-5
 
 ```mermaid
 graph TD
-    subgraph GitOps Control Plane
-        GitRepo[GitHub Repository: Declarative State] -->|Webhook / Polling| ArgoCD[ArgoCD Controller]
+    subgraph GitOps_Control_Plane ["GitOps Control Plane"]
+        GitRepo["GitHub Repository (Declarative State)"] -->|Webhook / Polling| ArgoCD["ArgoCD Controller"]
     end
 
-    subgraph Google Cloud Platform (VPC: 10.10.0.0/20)
-        CloudNAT[Cloud Router & Cloud NAT] -->|Outbound HTTPS| WorkerNodes
+    subgraph GCP ["Google Cloud Platform (VPC: 10.10.0.0/20)"]
+        CloudNAT["Cloud Router & Cloud NAT"] -->|Outbound HTTPS| K8sApps
         
-        subgraph Private GKE Cluster (VPC-Native)
-            ArgoCD -->|Syncs Manifests| K8sApps[Microservices: Payment Core]
-            K8sApps -->|Scraped by| Prometheus[Prometheus & Node Exporter]
-            Prometheus -->|Alerts on SLO Breach| Alertmanager[Alertmanager]
-            Alertmanager -->|PagerDuty / Slack| SRETeam[SRE On-Call]
-            Prometheus -->|Visualized in| Grafana[Grafana Dashboards]
+        subgraph GKE ["Private GKE Cluster (VPC-Native)"]
+            ArgoCD -->|Syncs Manifests| K8sApps["Microservices: Payment Core"]
+            K8sApps -->|Scraped by| Prometheus["Prometheus & Node Exporter"]
+            Prometheus -->|Alerts on SLO Breach| Alertmanager["Alertmanager"]
+            Alertmanager -->|PagerDuty / Slack| SRETeam["SRE On-Call"]
+            Prometheus -->|Visualized in| Grafana["Grafana Dashboards"]
             
-            K8sApps -->|Autoscaled by| HPA[Horizontal Pod Autoscaler: 3-12 Pods]
-            K8sApps -->|Managed via| WorkloadIdentity[GCP Workload Identity]
+            K8sApps -->|Autoscaled by| HPA["Horizontal Pod Autoscaler (3-12 Pods)"]
+            K8sApps -->|Managed via| WorkloadIdentity["GCP Workload Identity"]
         end
     end
 
-    subgraph Public Internet
-        Users[Client Traffic] -->|HTTPS / TLS| CloudArmor[WAF & Cloud Armor]
-        CloudArmor -->|Ingress| NginxIngress[Nginx Ingress Controller]
+    subgraph Public_Internet ["Public Internet"]
+        Users["Client Traffic"] -->|HTTPS / TLS| CloudArmor["WAF & Cloud Armor"]
+        CloudArmor -->|Ingress| NginxIngress["Nginx Ingress Controller"]
         NginxIngress -->|ClusterIP| K8sApps
     end
 ```
