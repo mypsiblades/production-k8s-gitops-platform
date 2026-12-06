@@ -1,0 +1,14 @@
+# Production Terraform Configuration Variables Example
+project_id   = "psi-de-0-sbox-rmiller"
+region       = "europe-west3"
+environment  = "prod"
+
+# Subnet Layout
+subnet_cidr   = "10.10.0.0/20"
+pods_cidr     = "10.20.0.0/16"
+services_cidr = "10.30.0.0/20"
+
+# Compute Node Configuration
+machine_type   = "e2-standard-4"
+min_node_count = 2
+max_node_count = 6
