@@ -5,7 +5,6 @@ Command Line Interface for SRE Health Monitor and Metric Reporting.
 from __future__ import annotations
 
 import argparse
-import sys
 import time
 
 from .monitor import HealthMetricsEngine, ProbeResult, TokenBucketRateLimiter

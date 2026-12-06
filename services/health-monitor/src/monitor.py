@@ -10,7 +10,6 @@ import threading
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List, Optional
 
 
 class ServiceState(str, Enum):
@@ -61,7 +60,7 @@ class ProbeResult:
     status_code: int
     latency_ms: float
     timestamp: float = field(default_factory=time.time)
-    error_message: Optional[str] = None
+    error_message: str | None = None
 
 
 @dataclass
@@ -82,10 +81,14 @@ class HealthMetricsEngine:
     Calculates operational SLI/SLO metrics, latency percentiles, and generates Prometheus metrics.
     """
 
-    def __init__(self, availability_slo_target: float = 99.9, p99_latency_threshold_ms: float = 250.0):
+    def __init__(
+        self,
+        availability_slo_target: float = 99.9,
+        p99_latency_threshold_ms: float = 250.0,
+    ):
         self.availability_target = availability_slo_target
         self.p99_threshold = p99_latency_threshold_ms
-        self._history: Dict[str, List[ProbeResult]] = {}
+        self._history: dict[str, list[ProbeResult]] = {}
         self._lock = threading.RLock()
 
     def record_probe(self, result: ProbeResult) -> None:
@@ -95,7 +98,7 @@ class HealthMetricsEngine:
                 self._history[result.service_name] = []
             self._history[result.service_name].append(result)
 
-    def calculate_percentile(self, latencies: List[float], percentile: float) -> float:
+    def calculate_percentile(self, latencies: list[float], percentile: float) -> float:
         """Calculates exact percentile latency from a list of measurements."""
         if not latencies:
             return 0.0
@@ -109,7 +112,7 @@ class HealthMetricsEngine:
         d1 = sorted_latencies[int(c)] * (k - f)
         return d0 + d1
 
-    def generate_slo_report(self, service_name: str) -> Optional[ServiceSLOReport]:
+    def generate_slo_report(self, service_name: str) -> ServiceSLOReport | None:
         """Generates an SLO compliance report for a specific service."""
         with self._lock:
             probes = self._history.get(service_name, [])
@@ -157,10 +160,22 @@ class HealthMetricsEngine:
                 report = self.generate_slo_report(service_name)
                 if report:
                     ratio = report.availability_percentage / 100.0
-                    lines.append(f'service_availability_ratio{{service="{service_name}"}} {ratio:.5f}')
-                    lines.append(f'service_requests_total{{service="{service_name}",status="success"}} {report.successful_requests}')
-                    lines.append(f'service_requests_total{{service="{service_name}",status="failure"}} {report.failed_requests}')
-                    lines.append(f'service_latency_ms{{service="{service_name}",quantile="0.50"}} {report.p50_latency_ms}')
-                    lines.append(f'service_latency_ms{{service="{service_name}",quantile="0.95"}} {report.p95_latency_ms}')
-                    lines.append(f'service_latency_ms{{service="{service_name}",quantile="0.99"}} {report.p99_latency_ms}')
+                    lines.append(
+                        f'service_availability_ratio{{service="{service_name}"}} {ratio:.5f}'
+                    )
+                    lines.append(
+                        f'service_requests_total{{service="{service_name}",status="success"}} {report.successful_requests}'
+                    )
+                    lines.append(
+                        f'service_requests_total{{service="{service_name}",status="failure"}} {report.failed_requests}'
+                    )
+                    lines.append(
+                        f'service_latency_ms{{service="{service_name}",quantile="0.50"}} {report.p50_latency_ms}'
+                    )
+                    lines.append(
+                        f'service_latency_ms{{service="{service_name}",quantile="0.95"}} {report.p95_latency_ms}'
+                    )
+                    lines.append(
+                        f'service_latency_ms{{service="{service_name}",quantile="0.99"}} {report.p99_latency_ms}'
+                    )
         return "\n".join(lines) + "\n"
