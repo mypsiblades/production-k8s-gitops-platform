@@ -62,7 +62,9 @@ jobs:
         run: ruff check src/ tests/
 
       - name: Run Pytest Test Suite
-        run: pytest tests/ -v --color=yes
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/ -v --color=yes
 
   # 3. Container Security Build
   container-build:
